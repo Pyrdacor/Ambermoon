@@ -1,6 +1,8 @@
 // The map view and the tileset: drawn with the canvas of the ui into areas of scroll areas.
 
 using System;
+using System.Drawing;
+using System.Graphics;
 using System.Image;
 using System.Ui;
 using Ambermoon;
@@ -108,7 +110,7 @@ void DrawMapView(Ui ui, ref Editor editor, int height)
     }
 }
 
-void _UseTool(Ui ui, ref Editor editor, UiInput input, bool held, bool rightHeld, bool clicked, bool rightClicked)
+void _UseTool(Ui ui, ref Editor editor, Input input, bool held, bool rightHeld, bool clicked, bool rightClicked)
 {
     int x = editor.HoverX;
     int y = editor.HoverY;
