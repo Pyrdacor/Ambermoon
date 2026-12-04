@@ -1,6 +1,6 @@
 # AmbermoonImageEditor
 
-A paint program for the graphics of Ambermoon, in CShift with `System.Ui` (CShift 0.37 or later). It opens PNG and
+A paint program for the graphics of Ambermoon, in CShift with `System.Ui` (CShift 0.45 or later). It opens PNG and
 BMP files and the palette graphics of the Amiga (bit planes with 1, 3, 4 or 5 bits per pixel), and it reads and writes
 the palette files of the game. It is made for Windows and Linux (X11) and runs in the browser too (see below); it is
 built for the Amiga too, but not made for it yet.
