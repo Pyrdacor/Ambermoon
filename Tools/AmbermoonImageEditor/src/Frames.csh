@@ -2,6 +2,7 @@
 // removing and moving them, and a preview of the animation.
 
 using System;
+using System.Drawing;
 using System.Image;
 using System.Ui;
 

@@ -5,6 +5,7 @@
 //   AmbermoonImageEditor [file]
 
 using System;
+using System.Graphics;
 using System.Image;
 using System.Ui;
 
@@ -171,7 +172,7 @@ int Screenshot(string[] args)
     Image frame = Image.Create(1, 1);
     for (var i = 0; i < 4; i += 1)
     {
-        var input = UiInput.Create();
+        var input = Input.Create();
         input.MouseX = -1;
         input.MouseY = -1;
         ui.Begin(input, 1100, 700, 1.0);
@@ -189,7 +190,7 @@ int Screenshot(string[] args)
 
 /// Whether the frame had input that can change what is shown: then the next frame comes at once, so that the result
 /// of a click or key is drawn without waiting for the next input.
-bool HadInput(UiInput input)
+bool HadInput(Input input)
 {
     return input.MousePressed || input.MouseReleased || input.RightPressed || input.RightReleased || input.Keys.Count() > 0;
 }
