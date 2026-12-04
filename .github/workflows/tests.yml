@@ -24,7 +24,7 @@ permissions:
 jobs:
   linux-amiga:
     name: Linux and Amiga
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the clang in the CShift release needs libxml2.so.2, which ubuntu-26.04 no longer has
     steps:
       - uses: actions/checkout@v5
       - name: Get CShift
