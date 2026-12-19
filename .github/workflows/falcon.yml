@@ -6,9 +6,9 @@
 # "Ambermoon Falcon X.Y[-suffix]" of the tag, which is published by hand. By hand (Actions -> falcon -> Run workflow)
 # with a version: only the artifact of the run, no release.
 #
-# vasm is built from its source (version 2.0f, checked with its SHA-256: the server has no https), the package is made
-# by AmbermoonFalcon/package.sh (AMBERFAL.PRG, the game files of the German version 1.20 and README.TXT, as zip and as
-# lzh for the unpackers of the Atari).
+# vasm is the official Linux binary in Tools/vasm (see its README.md: the source is no longer downloadable and the server
+# has no https and replaces its binaries). The package is made by AmbermoonFalcon/package.sh (AMBERFAL.PRG, the game
+# files of the German version 1.20 and README.TXT, as zip and as lzh for the unpackers of the Atari).
 
 name: falcon
 
@@ -50,12 +50,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Version: $version"
 
-      - name: Build vasm
+      - name: Install vasm
         run: |
-          curl -sSfL -o vasm.tar.gz http://phoenix.owl.de/tags/vasm2_0f.tar.gz
-          echo "c84b2de1cbb87831795fe64a85c5d9a7002a766e3a7c30b0a2d7d5e99d878f49  vasm.tar.gz" | sha256sum -c -
-          tar xzf vasm.tar.gz -C "$RUNNER_TEMP"
-          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j"$(nproc)"
+          mkdir "$RUNNER_TEMP/vasm"
+          tar xzf Tools/vasm/vasmm68k_mot_linux_x86_64.tar.gz -C "$RUNNER_TEMP/vasm"
           echo "VASM=$RUNNER_TEMP/vasm/vasmm68k_mot" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v6
