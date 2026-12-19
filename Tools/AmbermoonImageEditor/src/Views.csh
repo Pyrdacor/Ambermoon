@@ -1,6 +1,8 @@
 // The window: the menu, the tools, the picture and the palette.
 
 using System;
+using System.Drawing;
+using System.Graphics;
 using System.Image;
 using System.Ui;
 
@@ -327,7 +329,7 @@ Image _FloatImage(ref Editor editor)
 }
 
 // the Select tool: a press in the floating part (or the selection) drags it, elsewhere starts a new rectangle
-void _UseSelect(ref Editor editor, UiInput input, bool held, bool clicked, int mx, int my, int left, int width)
+void _UseSelect(ref Editor editor, Input input, bool held, bool clicked, int mx, int my, int left, int width)
 {
     bool pressed = input.MousePressed && (held || clicked);
     var picture = editor.Picture;
@@ -387,7 +389,7 @@ void _UseSelect(ref Editor editor, UiInput input, bool held, bool clicked, int m
     }
 }
 
-void _UseTool(ref Editor editor, UiInput input, bool held, bool rightHeld, bool clicked, bool rightClicked)
+void _UseTool(ref Editor editor, Input input, bool held, bool rightHeld, bool clicked, bool rightClicked)
 {
     int x = editor.HoverX;
     int y = editor.HoverY;

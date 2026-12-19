@@ -27,13 +27,18 @@ I will provide some helpful tools too.
 
 ### WHDLoad
 
-Thanks to Wepl we now have a working WHDLoad slave for Ambermoon 1.16 and above. http://www.whdload.de/games/Ambermoon.html
+Thanks to Wepl we have a working WHDLoad slave for Ambermoon 1.16 and above. http://www.whdload.de/games/Ambermoon.html
 
-| Version | Language | Download                                                                                                  | Release date |
-| ------- | -------- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| 1.19    | English  | [link](https://github.com/Pyrdacor/Ambermoon/raw/master/Disks/English/Ambermoon-1_19-English-WHDLoad.lha) | 23-12-2023   |
-| 1.19    | German   | [link](https://github.com/Pyrdacor/Ambermoon/raw/master/Disks/German/Ambermoon-1_19-German-WHDLoad.lha)   | 23-12-2023   |
-| 1.19    | French   | [link](https://github.com/Pyrdacor/Ambermoon/raw/master/Disks/French/Ambermoon-1_19-French-WHDLoad.lha)   | 23-12-2023   |
+The packages of 1.22 contain an unofficial version 2.5 of the slave, based on the version 2.3 of Wepl, with the support for 1.22 in all languages. They are installed already: copy the drawer `Ambermoon` to the hard disk and start it. They are built by the workflow `whdload` together with the releases (the slave and its scripts are in [Ambermoon-Advanced](https://github.com/Pyrdacor/Ambermoon-Advanced/tree/main/whdload)). WHDLoad writes the saved games when the game is left: leave it with "Quit" in the options or with F10.
+
+| Version | Language | Download | Release date |
+| ------- | -------- | -------- | ------------ |
+| 1.22    | Czech    | [lha](https://github.com/Pyrdacor/Ambermoon/releases/download/game-v1.22/Ambermoon-1_22-Czech-WHDLoad.lha) | 13-10-2026   |
+| 1.22    | English  | [lha](https://github.com/Pyrdacor/Ambermoon/releases/download/game-v1.22/Ambermoon-1_22-English-WHDLoad.lha) | 13-10-2026   |
+| 1.22    | French   | [lha](https://github.com/Pyrdacor/Ambermoon/releases/download/game-v1.22/Ambermoon-1_22-French-WHDLoad.lha) | 13-10-2026   |
+| 1.22    | German   | [lha](https://github.com/Pyrdacor/Ambermoon/releases/download/game-v1.22/Ambermoon-1_22-German-WHDLoad.lha) | 13-10-2026   |
+| 1.22    | Polish   | [lha](https://github.com/Pyrdacor/Ambermoon/releases/download/game-v1.22/Ambermoon-1_22-Polish-WHDLoad.lha) | 13-10-2026   |
+| 1.22    | Spanish  | [lha](https://github.com/Pyrdacor/Ambermoon/releases/download/game-v1.22/Ambermoon-1_22-Spanish-WHDLoad.lha) | 13-10-2026   |
 
 **Note:** The downloads also contain the save folders so if you just overwrite your own folders you might lose your savegames. So either back them up or don't copy folders Save.01 to Save.10 over.
 

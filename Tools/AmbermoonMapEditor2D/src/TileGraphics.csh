@@ -3,6 +3,7 @@
 // 16x32 graphics of the NPCs (NPC_gfx.amb) in the same way.
 
 using System;
+using System.Drawing;
 using System.Image;
 using System.Ui;
 using Ambermoon;

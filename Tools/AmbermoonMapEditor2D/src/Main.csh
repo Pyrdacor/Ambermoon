@@ -4,6 +4,7 @@
 //   AmbermoonMapEditor2D [game data folder [map index]]
 
 using System;
+using System.Graphics;
 using System.Image;
 using System.Ui;
 using Ambermoon;
@@ -257,7 +258,7 @@ int Screenshot(string[] args)
     Image frame = Image.Create(1, 1);
     for (var i = 0; i < 6; i += 1)
     {
-        var input = UiInput.Create();
+        var input = Input.Create();
         input.MouseX = -1;
         input.MouseY = -1;
         if (args.Length > 5 && i >= 2 && args[4].ParseInt() is int x && args[5].ParseInt() is int y)
@@ -289,7 +290,7 @@ bool AnyDialog(ref Editor editor)
 
 /// Whether the frame had input that can change what is shown: then the next frame comes at once, so that the result
 /// of a click or key is drawn without waiting for the next input.
-bool HadInput(UiInput input)
+bool HadInput(Input input)
 {
     return input.MousePressed || input.MouseReleased || input.RightPressed || input.RightReleased || input.Keys.Count() > 0;
 }

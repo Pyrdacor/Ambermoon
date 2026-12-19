@@ -5,6 +5,8 @@
 // 288 positions, one for each 5 minutes of the day; 0, 0 means "not on the map" at that time.
 
 using System;
+using System.Drawing;
+using System.Graphics;
 using System.Image;
 using System.Ui;
 using Ambermoon;

@@ -24,7 +24,7 @@ permissions:
 jobs:
   linux-amiga:
     name: Linux and Amiga
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the clang in the CShift release needs libxml2.so.2, which ubuntu-26.04 no longer has
     steps:
       - uses: actions/checkout@v5
       - name: Get CShift
@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: "3.11" # (machine68k 0.3 is built from its source there; 0.4 does not work with vamos)
       - name: Install vamos
-        run: pip install amitools "machine68k<0.4"
+        run: pip install "amitools==0.8.1" "machine68k<0.4" # (with amitools 0.10 the tools under vamos give other results)
       - name: Tool tests on the Amiga (vamos)
         run: bash Tools/tests/run.sh --amiga "$CSHIFTC"
 

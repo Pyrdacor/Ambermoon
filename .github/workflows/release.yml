@@ -9,6 +9,7 @@
 # Translations/PO first. The archives (ADF images and the extracted files as zip, tar.gz
 # and LHA) are the artifacts of the run, and they are attached to a draft release "Ambermoon X.XX" (tag game-vX.XX),
 # which is published by hand. SOURCE_DATE_EPOCH is the time of the commit: the same commit gives the same release.
+# Then the workflow whdload attaches the WHDLoad packages of the languages to the draft.
 
 name: release
 
@@ -34,6 +35,8 @@ jobs:
   release:
     name: Releases of all languages
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       # the files of the Amiga keep their bytes: Windows runners check out text files with CRLF otherwise, and AmigaDOS
       # cannot run the scripts of the boot disk with them ("Can't open df0:raminstall")
@@ -137,3 +140,10 @@ jobs:
           gh release create $tag (Get-ChildItem releases).FullName --draft --target "${{ github.sha }}" `
             --title "Ambermoon $env:VERSION" `
             --notes "The releases of Ambermoon $env:VERSION in all languages: ADF disk images and the extracted files, as zip, tar.gz and LHA archives. Made by AmbermoonReleaseCreator (Tools/) from ${{ github.sha }}."
+
+  whdload:
+    name: WHDLoad
+    needs: release
+    uses: ./.github/workflows/whdload.yml
+    with:
+      version: ${{ needs.release.outputs.version }}

@@ -1,0 +1,138 @@
+# Builds the WHDLoad slave and the installed WHDLoad packages Ambermoon-X_XX-<Language>-WHDLoad.lha of the release
+# "Ambermoon X.XX" (tag game-vX.XX) from its archives ambermoon_<language>_X.XX_extracted.lha, and attaches them to the
+# release.
+#
+# Trigger: the workflow release after a new draft (workflow_call), or by hand (Actions -> whdload -> Run workflow) with
+# a version. A published release gets the packages only by hand with "publish"; otherwise they are only the artifacts
+# of the run.
+#
+# The slave and its scripts are in Pyrdacor/Ambermoon-Advanced (whdload/, see its README): one slave for Ambermoon and
+# Ambermoon Advanced. It is assembled on Windows with the vasm of that repository (code_changes/vasmm68k_mot.exe: vasm
+# has no public source and no Linux binaries any more), the LHA archives are made on Linux with jlha.
+
+name: whdload
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "The version of the release (X.XX)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version of the release (X.XX)"
+        required: true
+      publish:
+        description: "Attach the packages also to a published release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # the packages of the release
+
+env:
+  VERSION: ${{ inputs.version }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  slave:
+    name: Slave
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check version
+        run: |
+          if [[ ! "$VERSION" =~ ^[1-9]\.[0-9]{2}$ ]]; then
+            echo "::error::The version '$VERSION' does not have the form X.XX"
+            exit 1
+          fi
+
+      # the source of the slave in the packages keeps its LF (Windows runners check out text files with CRLF otherwise)
+      - name: No CRLF conversion
+        run: git config --global core.autocrlf false
+
+      - name: Check out the slave
+        uses: actions/checkout@v5
+        with:
+          repository: Pyrdacor/Ambermoon-Advanced
+          ref: main
+          path: whd
+          sparse-checkout: |
+            whdload
+            code_changes/vasmm68k_mot.exe
+          sparse-checkout-cone-mode: false
+
+      - name: Get the releases
+        run: |
+          gh release download "game-v$VERSION" --repo "${{ github.repository }}" \
+            --pattern "ambermoon_*_${VERSION}_extracted.lha" --dir archives
+          for archive in archives/*.lha; do
+            7z x -y -bd -o"releases/$(basename "$archive" .lha)" "$archive" >/dev/null
+          done
+          ls releases
+
+      - name: Build the slave
+        env:
+          PYTHON: python
+        run: bash whd/whdload/build.sh slave out/slave releases/*
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: whdload-slave
+          path: out/slave
+
+  package:
+    name: Packages
+    needs: slave
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@v5
+        with:
+          repository: Pyrdacor/Ambermoon-Advanced
+          ref: main
+          path: whd
+          sparse-checkout: whdload
+
+      - name: Install lha
+        run: sudo apt-get update && sudo apt-get install -y jlha-utils
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: whdload-slave
+          path: out/slave
+
+      - name: Build the packages
+        run: |
+          gh release download "game-v$VERSION" --repo "${{ github.repository }}" \
+            --pattern "ambermoon_*_${VERSION}_extracted.lha" --dir archives
+          export WORK="$RUNNER_TEMP/whdload"
+          for archive in archives/*.lha; do
+            name=$(basename "$archive" .lha)
+            language=${name#ambermoon_}
+            language=${language%%_*}
+            7z x -y -bd -o"releases/$name" "$archive" >/dev/null
+            bash whd/whdload/build.sh package out/slave Ambermoon \
+              "out/packages/Ambermoon-${VERSION/./_}-${language^}-WHDLoad.lha" "releases/$name"
+          done
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ambermoon-${{ env.VERSION }}-whdload
+          path: out/packages/*.lha
+
+      - name: Attach to the release
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          tag="game-v$VERSION"
+          draft=$(gh release view "$tag" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)
+          if [ "$draft" != true ] && [ "$PUBLISH" != true ]; then
+            echo "::warning::The release $tag is published already: the packages are only artifacts of this run (run it by hand with publish to attach them)"
+            exit 0
+          fi
+          gh release upload "$tag" out/packages/*.lha --repo "${{ github.repository }}" --clobber

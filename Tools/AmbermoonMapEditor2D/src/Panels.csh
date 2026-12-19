@@ -1,6 +1,8 @@
 // The side bar (tools, layers, view, map properties, events, characters) and the dialogs.
 
 using System;
+using System.Drawing;
+using System.Graphics;
 using System.Image;
 using System.Ui;
 using Ambermoon;
