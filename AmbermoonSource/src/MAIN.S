@@ -2486,6 +2486,7 @@ Dialogue_NPC_index:	ds.w 1
 Dialogue_char_nr:	ds.w 1
 Current_DIAC:	ds.w 1
 Current_DIAC_value:	ds.w 1
+Current_DIAC_item:	ds.w 1		; FIX: Item which is shown or given
 Party_status_icons:	ds.b 6			; Display variables
 Shadow_data:	ds.b 6*Shadow_data_size
 Shadow_update:	ds.b 6		; 0 - Portrait, 1 - Icon, 2 - Bars

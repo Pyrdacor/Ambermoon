@@ -21,8 +21,10 @@ Besides these, all original modules were changed in the same way:
 * Line 24 – **NOTE**: In 1.21 the size was not adapted when Charge_price was added, so the last word of the game data (Casting_participant+2) is not cleared. This is harmless. Use Game_data_size/2-1 to fix it.
 * Line 2496 – **FIX**: Enchanter price per charge (#125)  
   `Charge_price:	ds.w 1`
-* Line 2542 – **BUILD**: Renamed (was Control_list_ptr). Unused, the one in HULL/CONTROLS.S is used.  
+* Line 2546 – **BUILD**: Renamed (was Control_list_ptr). Unused, the one in HULL/CONTROLS.S is used.  
   `Control_list_ptr_MAIN:	ds.l 1`
+* Line 2489 – **FIX**: Item which is shown or given in a dialogue (see EVENTS.S, [ Dia_execute ])  
+  `Current_DIAC_item:	ds.w 1`
 
 ## DISPLAY.S
 
@@ -96,6 +98,10 @@ Besides these, all original modules were changed in the same way:
   `addq.w	#1,d2`
 * Line 2462 – **FIX**: Random value 0...max-1 -> 1...max  
   `addq.w	#1,d2`
+* Line 2931 – **FIX**: Remember the shown or given item, not only its slot  
+  `move.w	d1,Current_DIAC_item`
+* Line 3093 – **FIX**: New routine [ Remove_carried_items ] (was part of the data change event)
+* Line 3154 – **FIX**: When previous events of the chain removed the rest of the items first (e.g. the golden horseshoes for Tolimar), the slot of the given item could be empty already. Then one item was left, the empty slot got quantity 255 and a wrong weight was subtracted. The item is taken from another slot now.
 
 ## PLACES.S
 
