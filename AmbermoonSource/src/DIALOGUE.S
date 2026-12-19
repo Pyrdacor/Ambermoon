@@ -292,8 +292,12 @@ DIA_Leave_party:
 	jsr	Do_prompt
 	bra	.Exit
 .Ok:	tst.w	Current_world_nr		; On Lyramion ?
-	beq.s	.Lyramion
-	moveq.l	#97,d0			; No -> "No way!"
+	bne.s	.Not_Lyramion
+	cmpi.w	#439,Map_nr		; FIX: The hangar on Morag and the prison of S'Angrila (maps 439 and 440) are flagged as Lyramion (#75)
+	beq.s	.Not_Lyramion
+	cmpi.w	#440,Map_nr
+	bne.s	.Lyramion
+.Not_Lyramion:	moveq.l	#97,d0			; No -> "No way!"
 	jsr	Do_prompt
 	bra	.Exit
 .Lyramion:	moveq.l	#Leave_party_DIAC,d0	; Try

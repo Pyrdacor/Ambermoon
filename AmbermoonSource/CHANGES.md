@@ -57,7 +57,8 @@ Besides these, all original modules were changed in the same way:
 ## DIALOGUE.S
 
 * 7 text/item data references use pointers now.
-* Line 734 – **FIX**: Removed "add.w Time_data_year,d0" (age counted twice)
+* Line 296 – **FIX**: The hangar on Morag and the prison of S'Angrila (maps 439 and 440) are flagged as Lyramion, so party members could be left there (#75)
+* Line 745 – **FIX**: Removed "add.w Time_data_year,d0" (age counted twice)
 
 ## AUTOMAPP.S
 
