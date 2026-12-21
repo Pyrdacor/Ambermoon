@@ -9,10 +9,11 @@ and many of them are much faster.
 
 Of the tools with a user interface, AmbermoonMapEditor2D is ported together with the character editor it embeds
 (AmbermoonMapCharEditor), with `System.Ui` of CShift 0.45 or later, see [its README](AmbermoonMapEditor2D/README.md).
+Ambermoon3DMapEditor is ported together with the block editor for events of AmbermoonUIEventEditor, and it can now
+place walls, objects and events and save maps and labyrinth data ([its README](Ambermoon3DMapEditor/README.md)).
 AmbermoonImageEditor is a new paint program in its place (not a port of the old one, [its README](AmbermoonImageEditor/README.md)).
-The others (Ambermoon3DMapEditor, AmbermoonButtonGraphicsDesigner, AmbermoonCharEditor, AmbermoonEditor,
-AmbermoonMapEditor3D, AmbermoonUIEventEditor) are not part of it, nor are AmbermoonPatcher (the original does not
-compile) and AmbermoonMonsterBattleImageGenerator.
+The others (AmbermoonButtonGraphicsDesigner, AmbermoonCharEditor, AmbermoonEditor, AmbermoonMapEditor3D) are not part
+of it, nor are AmbermoonPatcher (the original does not compile) and AmbermoonMonsterBattleImageGenerator.
 
 Both tools with a window also run in the browser: `publish-web.sh` makes a web page of each (`cshiftc publish`) and the
 start page `web/index.html`, and the workflow `web` (.github/workflows/web.yml) publishes them on GitHub Pages
@@ -95,6 +96,7 @@ Most tools have a help: run them with `--help`. The command lines are those of t
 | `Ambermoon.Release/` | library: zip files (reading, and writing like .NET's `ZipFile`), tar.gz files like SharpZipLib, the archives of a release | `Package` of the release creators |
 | `AmbermoonReleaseCreator/` | makes a release of a language (texts, intro, extro, fonts and boot disk patched): the ADF images and the archives | `AmbermoonTools/AmbermoonReleaseCreator` |
 | `AmbermoonMapEditor2D/` | edits the 2D maps of the game in a window (tiles, events, characters, map properties, tilesets) | `AmbermoonTools/AmbermoonMapEditor2D`, `AmbermoonMapCharEditor` |
+| `Ambermoon3DMapEditor/` | edits the 3D maps of the game in a window (a 3D and a 2D view, walls, objects, events as blocks, labyrinth data) | `AmbermoonTools/Ambermoon3DMapEditor`, `AmbermoonUIEventEditor` |
 | `AmbermoonImageEditor/` | a paint program in a window for PNG, BMP and the palette graphics of the Amiga (1, 3, 4, 5 bit planes, textures, frames) with the palette files of the game | new (in place of `AmbermoonTools/AmbermoonImageEditor`) |
 | `AmbermoonAdvancedReleaseCreator/` | makes the archives of prepared folders of Ambermoon Advanced | `AmbermoonTools/AmbermoonAdvancedReleaseCreator` |
 | `tests/` | tests with expected results of the original tools; `tests/reference/`: building the originals and comparing them with the ports | |
@@ -144,6 +146,7 @@ AmbermoonFontProcessor SmallGlyphs.png [commands.txt]   # copy <index> | save [p
 AmbermoonReleaseCreator Czech 1.20                  # in the Ambermoon repository: Disks/Czech/ambermoon_czech_1.20_*
 AmbermoonAdvancedReleaseCreator D:\rel 1.20         # D:\rel\<lang>\ambermoon_advanced_<lang>_1.20_extracted.zip, ...
 AmbermoonMapEditor2D Amberfiles 258                  # the map editor (a window) with map 258 of the game data
+Ambermoon3DMapEditor Amberfiles 259                  # the 3D map editor (a window) with map 259 of the game data
 AmbermoonImageEditor item.png                        # the paint program (a window); other files ask for their format
 ```
 

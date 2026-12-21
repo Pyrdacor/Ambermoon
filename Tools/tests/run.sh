@@ -30,7 +30,8 @@ BUILD_ONLY=(AmbermoonListExtractor AmbermoonLabdataEditor AmbermoonLabdataExtrac
             Ambermoon3DMapViewer AmbermoonMonsterEditor AmbermoonItemEditor AmbermoonNameExtract
             AmbermoonTextImport AmbermoonTextManager AmbermoonIntroPatcher AmbermoonExtroPatcher
             AmbermoonPaletteChanger AmbermoonImageConverter AmbermoonFontCreator AmbermoonFontProcessor
-            AmbermoonReleaseCreator AmbermoonAdvancedReleaseCreator AmbermoonMapEditor2D AmbermoonImageEditor)
+            AmbermoonReleaseCreator AmbermoonAdvancedReleaseCreator AmbermoonMapEditor2D AmbermoonImageEditor
+            Ambermoon3DMapEditor)
 declare -A COMMAND
 
 RECORD=0
@@ -79,6 +80,8 @@ AMIGA
         chmod +x "$TMP/amiga"
     fi
     for tool in "${TOOLS[@]}" "${BUILD_ONLY[@]}"; do
+        # not for the Amiga: the m68k backend cannot branch over ExecutableData._Fill (see package-tools.sh)
+        if [ $AMIGA -eq 1 ] && [ "$tool" = "Ambermoon3DMapEditor" ]; then continue; fi
         if ! "$COMPILER" build "$ROOT/$tool" "${CC_ARGS[@]}" -o "$TMP/$tool" > "$TMP/build.log" 2>&1; then
             echo "FAIL  Ambermoon: building $tool failed:"
             head -n 20 "$TMP/build.log"
