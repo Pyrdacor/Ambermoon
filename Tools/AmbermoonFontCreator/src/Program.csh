@@ -214,17 +214,18 @@ int CreateFonts(string filename, FontSpec fontSpec, string smallGlyphImagePath, 
         return 1;
     }
 
-    // the file is written up to an error, like the original (whose writer is closed at the return)
+    // the file is only written if everything is valid, so an error never leaves an incomplete font file behind
     var writer = List<uint8>.Create();
-    int result = WriteFont(ref writer, fontSpec, smallGlyphBitmap, largeGlyphBitmap);
-    while (result == 0 && writer.Count() % 4 != 0)
+    if (WriteFont(ref writer, fontSpec, smallGlyphBitmap, largeGlyphBitmap) != 0)
+        return 1;
+    while (writer.Count() % 4 != 0)
         writer.Add(0); // Pad to 4-byte boundary
     if (File.WriteAllBytes(filename, writer.ToArray()) is error e)
     {
         Console.WriteError(e.Message + "\n");
         return 1;
     }
-    return result;
+    return 0;
 }
 
 int WriteFont(ref List<uint8> writer, const ref FontSpec fontSpec, const ref Image smallGlyphBitmap, const ref Image largeGlyphBitmap)
@@ -276,7 +277,7 @@ int WriteFont(ref List<uint8> writer, const ref FontSpec fontSpec, const ref Ima
 }
 
 // The horizontal advance of each glyph of an atlas: the width of its visible pixels (alpha above 0) plus 1, up to the
-// first empty glyph. An atlas without an empty glyph gives none (like the original).
+// first empty glyph, or of all glyphs if the atlas has no empty glyph.
 uint8[] GetGlyphAdvances(const ref Image bitmap, int glyphHeight)
 {
     int glyphsPerRow = 16;
@@ -284,7 +285,7 @@ uint8[] GetGlyphAdvances(const ref Image bitmap, int glyphHeight)
     int totalRows = bitmap.Height / glyphHeight;
     int totalGlyphs = glyphsPerRow * totalRows;
     var advances = List<uint8>.Create();
-    int glyphCount = 0;
+    int glyphCount = totalGlyphs; // a full atlas has no empty glyph
     for (var index = 0; index < totalGlyphs; index += 1)
     {
         int gx = (index % glyphsPerRow) * glyphWidth;
