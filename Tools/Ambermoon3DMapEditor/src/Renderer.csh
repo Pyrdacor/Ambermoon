@@ -12,7 +12,7 @@ const double PlayerSize = 0.6;
 const double RefWallHeight = 0.666015625; // 341 / 512
 const double NearPlane = 0.1;
 const double FarPlane = 40.0;
-const double TurnSpeed = 0.1;
+const double TurnSpeed = 0.04;
 
 /// What the 3D and the 2D view show (the settings of the original editor and a few more for the 2D view).
 struct ViewSettings
@@ -59,6 +59,21 @@ struct Player
     double X;
     double Y;
     double Angle;
+}
+
+/// The frame of an object texture at a frame of the animation, as the game shows it: objects without animation in 3D
+/// show their middle frame, a wave animation goes forth and back (RenderMap3D.MapObject of Ambermoon.net).
+int ObjectFrame(ObjectInfo info, int tick)
+{
+    int frames = Math.Max(1, (int)info.NumAnimationFrames);
+    if (frames <= 1)
+        return 0;
+    if ((info.Flags & TileFlags.No3DAnimation) != TileFlags.None)
+        return frames / 2;
+    int frame = tick % frames;
+    if ((info.Flags & TileFlags.WaveAnimation) != TileFlags.None && (tick / frames) % 2 == 1)
+        return frames - frame - 1;
+    return frame;
 }
 
 /// The 8 directions of the original ("Up" ... "UpLeft"), from the view angle.
@@ -331,8 +346,7 @@ struct Renderer
             Optional<Image> texture = null;
             if (settings.ShowObjectTextures && infoIndex >= 0 && infoIndex < textures.Objects.Count())
                 texture = textures.Objects[infoIndex];
-            int frames = Math.Max(1, (int)info.NumAnimationFrames);
-            double u0 = (double)((animationFrame % frames) * (int)info.TextureWidth);
+            double u0 = (double)(ObjectFrame(info, animationFrame) * (int)info.TextureWidth);
             double u1 = u0 + (double)info.TextureWidth;
             double v1 = (double)info.TextureHeight;
             double width = (double)info.MappedTextureWidth / 512.0;

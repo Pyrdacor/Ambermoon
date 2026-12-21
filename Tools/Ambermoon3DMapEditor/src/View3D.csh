@@ -1,5 +1,5 @@
 // The 3D view in the window and the movement of the player with the keys of the original editor: W and S forward and
-// backward (with Q/A or E/D turning), A and D to the side, Q and E turning; the arrow keys move and turn as well.
+// backward, A and D to the side (also while moving forward), Q and E turning; the arrow keys move and turn as well.
 
 using System;
 using System.Drawing;
@@ -84,22 +84,17 @@ bool HandleMovement(Ui ui, ref Editor editor)
         return false;
     double ticks = elapsed / 0.02;
     double speed = (editor.Settings.SpeedBoost ? 0.15 : 0.075) * ticks;
-    double turn = TurnSpeed * ticks;
-    if (w || s)
-    {
-        if (q || a)
-            _Turn(ref editor, -turn);
-        else if (e || d)
-            _Turn(ref editor, turn);
-        _Move(ref editor, w ? speed : -speed, 0.0);
-    }
-    else if (a)
-        _Move(ref editor, 0.0, -speed);
-    else if (d)
-        _Move(ref editor, 0.0, speed);
-    else if (q)
-        _Turn(ref editor, -turn);
-    else if (e)
-        _Turn(ref editor, turn);
+    double forward = (w ? 1.0 : 0.0) - (s ? 1.0 : 0.0);
+    double side = (d ? 1.0 : 0.0) - (a ? 1.0 : 0.0);
+    double turn = (e ? 1.0 : 0.0) - (q ? 1.0 : 0.0);
+    if (forward != 0.0 && side != 0.0)
+        speed *= Math.Sqrt(0.5);
+    if (turn != 0.0)
+        _Turn(ref editor, turn * TurnSpeed * ticks);
+    // one after the other, so that the player slides along a wall
+    if (forward != 0.0)
+        _Move(ref editor, forward * speed, 0.0);
+    if (side != 0.0)
+        _Move(ref editor, 0.0, side * speed);
     return true;
 }

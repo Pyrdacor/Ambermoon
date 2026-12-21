@@ -26,10 +26,11 @@ folder is remembered (`.Ambermoon3DMapEditor.cfg` in the home folder, `%APPDATA%
 ### Map
 
 - **3D view** (square like the view of the game): the floor, the ceiling or the sky, the walls and the objects with
-  their textures and animations, as the original editor draws them. After a click into the 3D or the 2D view the keys
-  move the player like in the original: W/S forward and back (with Q/A or E/D turning), A/D to the side, Q/E turn; the
-  arrow keys move and turn as well, Space switches to fast movement. Walls and objects block the player unless the
-  side bar says otherwise.
+  their textures and animations, as the original editor draws them (the animations as the game shows them: 8 frames a
+  second, objects without animation in 3D show their middle frame, wave animations go forth and back). After a click
+  into the 3D or the 2D view the keys move the player: W/S forward and back, A/D to the side (also while moving
+  forward), Q/E turn; the arrow keys move and turn as well, Space switches to fast movement. Walls and objects block
+  the player unless the side bar says otherwise.
 - **2D view**: the map as the dungeon map of the game shows it (walls joined to each other, the symbols of the automap
   types) or with the textures of the walls and objects; the events (the number of their chain), what blocks the party
   or a class of monsters, the grid and the player. Ctrl+wheel zooms. The status line shows the block under the mouse.
@@ -100,6 +101,8 @@ of a map, goto point names of 16 characters, object parts that refer to a later 
   AmbermoonUIEventEditor; here it is a page of the window, and all changes (blocks, events, labyrinth data) can be
   undone and redone.
 - Movement keys only act after a click into a view, so typing into a text box does not move the player.
+- A and D always move to the side (the original turned with them while W or S was held), and turning is slower
+  (0.04 instead of 0.1 per step of 20 ms).
 
 ## Tests
 

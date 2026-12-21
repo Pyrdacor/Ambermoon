@@ -10,7 +10,8 @@ using Ambermoon;
 using Ambermoon.Data;
 using Ambermoon.Data.Enumerations;
 
-const double AnimationSeconds = 0.12;
+/// The time of a frame of the animations: the game shows 8 frames a second (8 of its 60 ticks).
+const double AnimationSeconds = 8.0 / 60.0;
 
 int AnimationFrame(ref Editor editor)
 {
@@ -278,8 +279,7 @@ void _RenderMap2D(Ui ui, ref Editor editor, Rect area)
                     int index = labdata.IndexOfObjectInfo(info);
                     if (index >= 0 && index < editor.Textures.Objects.Count())
                     {
-                        int frames = Math.Max(1, (int)info.NumAnimationFrames);
-                        int f = frames <= 1 ? 0 : frame % frames;
+                        int f = ObjectFrame(info, frame);
                         canvas.DrawImage(editor.Textures.Objects[index], Rect.Create(f * (int)info.TextureWidth, 0, (int)info.TextureWidth, (int)info.TextureHeight), cell);
                     }
                 }
