@@ -140,155 +140,12 @@ Error<void> _Fill(ref ExecutableData data, List<Hunk> hunks, Optional<DataReader
     var reader = DataReader.FromData(new uint8[0]);
 
     if (hasHunks)
-    {
-        if (dataHunks.Count() < 2 || firstCode < 0)
-            return error(invalid);
-
-        // Note: First 160 bytes are copper commands which can be dynamically filled to move data to some Amiga
-        // registers. The area is permanently used by the copper.
-        var reader0 = dataHunks[0];
-        reader0.Position = 160;
-        data.UIGraphics = UIGraphics.Read(ref reader0);
-        // Here follows the note period table for Sonic Arranger (110 words), then the vibrato table (258 bytes),
-        // then track data and many more SA tables.
-
-        reader = dataHunks[1];
-        try _SetPosition(ref codeReader, 115000);
-        reader.Position = (int)(try _ReadOffsetAfterByteSequence(ref codeReader, [0x34, 0x3c, 0x03, 0xe7, 0x41, 0xf9]));
-        data.DigitGlyphs = DigitGlyphs.Read(ref reader);
-
-        // NOTE: There is a new AM2_CPU format introduced to ease supporting new languages. Instead of storing the
-        // glyph data and character mappings somewhere inside data hunks which contain a lot of other stuff
-        // (including arbitrary sized texts), there is a new data hunk at the end solely for glyph-related data.
-        //
-        // Original AM2_CPUs have 3 data hunks, now there are 4.
-        bool newExeFormat = dataHunks.Count() == 4;
-
-        if (newExeFormat)
-        {
-            try _SetPosition(ref codeReader, codeReader.Position + 27500);
-            var found = codeReader.FindByteSequence([0x48, 0xe7, 0x00, 0xc0, 0x41, 0xf9], codeReader.Position);
-            try _SetPosition(ref codeReader, (int)found + 180);
-            reader.Position = (int)(try _ReadOffsetAfterByteSequence(ref codeReader, [0x48, 0xe7, 0x00, 0xc0, 0x41, 0xf9]));
-            data.Cursors = Cursors.Read(ref reader);
-
-            var glyphReader = dataHunks[3];
-            glyphReader.Position = 2 * 224; // 224 chars (256 - 32) are mapped for normal and rune glyphs
-            data.Glyphs = Glyphs.Read(ref glyphReader);
-        }
-        else
-        {
-            try _SetPosition(ref codeReader, codeReader.Position + 29000);
-            reader.Position = (int)(try _ReadOffsetAfterByteSequence(ref codeReader, [0x22, 0x48, 0x41, 0xf9]));
-            data.Glyphs = Glyphs.Read(ref reader);
-            data.Cursors = Cursors.Read(ref reader);
-        }
-
-        // Here are the 3 builtin palettes for primary UI, automap and secondary UI.
-        for (var i = 0; i < 3; i += 1)
-            data.BuiltinPalettes[i] = ReadPalette(ref reader);
-
-        // Then 9 vertical color gradients used for skies are stored. They are stored as 16 bit XRGB colors and not
-        // color indices! The first 3 skies are for Lyramion, the next 3 for the forest moon and the last 3 for
-        // Morag. The first sky is night, the second twilight and the third day.
-        var skyInfo = GraphicInfo { GraphicFormat = GraphicFormat.XRGB16, Width = 1, Height = 72 };
-        for (var i = 0; i < 9; i += 1)
-            data.SkyGradients[i] = _Read(ref reader, skyInfo, 0);
-
-        // After the 9 sky gradients there are 6 partial palettes (16 colors). Two of them per world (first for
-        // night, second for twilight).
-        var replacementInfo = GraphicInfo { GraphicFormat = GraphicFormat.XRGB16, Width = 1, Height = 16 };
-        for (var i = 0; i < 6; i += 1)
-            data.DaytimePaletteReplacements[i] = _Read(ref reader, replacementInfo, 0);
-
-        // Then (not read here): the spell infos, 3D tables, the class exp factors, travel type infos, the world
-        // infos, the combat background infos and the heights of the races.
-        const string search = "Amberfiles/";
-        var at = reader.FindString(search, reader.Position);
-        if (at < 0)
-            return error(invalid);
-        reader.Position = (int)at + search.Length + 54;
-    }
+        try _ReadHunks(ref data, ref reader, ref codeReader, dataHunks, firstCode);
 
     if (textContainer is TextContainer texts)
-    {
-        if (hasHunks)
-        {
-            // the first RELOC32 hunk after the second data hunk: the hunk of each file name
-            int numDataHunks = 0;
-            Optional<Hunk> relocHunk = null;
-            foreach (var hunk in hunks)
-            {
-                if (hunk.Type == HunkType.Data)
-                    numDataHunks += 1;
-                if (hunk.Type == HunkType.RELOC32 && numDataHunks == 2)
-                {
-                    relocHunk = hunk;
-                    break;
-                }
-            }
-
-            if (relocHunk is not Hunk relocations)
-                return error(invalid);
-
-            var fileList = FileList.Create();
-
-            while (reader.PeekWord() != 0 && !reader.Overrun())
-            {
-                int hunkIndex = _FindHunk(relocations, (uint32)reader.Position);
-
-                // (as in the original the number is an index in all hunks, RELOC32 and END hunks included)
-                if (hunkIndex < 0 || hunkIndex >= hunks.Count() || hunks[hunkIndex].Data == null)
-                    return error(invalid);
-
-                uint32 offset = reader.ReadDword();
-                var fileNameReader = DataReader.FromData(hunks[hunkIndex].Data);
-                fileNameReader.Position = (int)offset;
-                try fileList.ReadFileEntry(ref fileNameReader);
-            }
-
-            data.FileList = fileList;
-        }
-
-        data.WorldNames = try WorldNames.FromNames(texts.WorldNames);
-        data.Messages = try Messages.FromNames(texts.FormatMessages, texts.Messages);
-        data.AutomapNames = try AutomapNames.FromNames(texts.AutomapTypeNames);
-        data.OptionNames = OptionNames.FromNames(texts.OptionNames);
-        data.SongNames = try SongNames.FromNames(texts.MusicNames);
-        data.SpellTypeNames = try SpellTypeNames.FromNames(texts.SpellClassNames);
-        data.SpellNames = try SpellNames.FromNames(texts.SpellNames);
-        data.LanguageNames = try LanguageNames.FromNames(texts.LanguageNames);
-        data.ClassNames = try ClassNames.FromNames(texts.ClassNames);
-        data.RaceNames = try RaceNames.FromNames(texts.RaceNames);
-        data.SkillNames = try SkillNames.FromNames(texts.SkillNames, texts.SkillShortNames);
-        data.AttributeNames = try AttributeNames.FromNames(texts.AttributeNames, texts.AttributeShortNames);
-        data.ItemTypeNames = try ItemTypeNames.FromNames(texts.ItemTypeNames);
-        data.ConditionNames = try ConditionNames.FromNames(texts.ConditionNames);
-        data.UITexts = try UITexts.FromNames(texts.UITexts);
-    }
+        try _NamesFromTexts(ref data, ref reader, hunks, hasHunks, texts);
     else
-    {
-        data.FileList = try FileList.Read(ref reader);
-        data.WorldNames = WorldNames.Read(ref reader);
-        data.Messages = Messages.Read(ref reader);
-        data.AutomapNames = AutomapNames.Read(ref reader);
-        data.OptionNames = OptionNames.Read(ref reader);
-        data.SongNames = SongNames.Read(ref reader);
-        data.SpellTypeNames = SpellTypeNames.Read(ref reader);
-        data.SpellNames = SpellNames.Read(ref reader);
-        data.LanguageNames = LanguageNames.Read(ref reader);
-        data.ClassNames = ClassNames.Read(ref reader);
-        data.RaceNames = RaceNames.Read(ref reader);
-        var skillNames = SkillNames.Read(ref reader);
-        var attributeNames = AttributeNames.Read(ref reader);
-        skillNames.AddShortNames(ref reader);
-        attributeNames.AddShortNames(ref reader);
-        data.SkillNames = skillNames;
-        data.AttributeNames = attributeNames;
-        data.ItemTypeNames = ItemTypeNames.Read(ref reader);
-        data.ConditionNames = ConditionNames.Read(ref reader);
-        data.UITexts = UITexts.Read(ref reader);
-    }
+        try _NamesFromReader(ref data, ref reader);
 
     if (buttonGraphics is DataReader buttonReader)
     {
@@ -300,6 +157,181 @@ Error<void> _Fill(ref ExecutableData data, List<Hunk> hunks, Optional<DataReader
     else
         return error(invalid);
 
+    try _ReadItems(ref data, ref reader, objectsAmb, hasHunks);
+    return;
+}
+
+
+// The parts of _Fill, each a function of its own: the code of the whole was larger than 32 KB, over which the branches
+// of the m68k backend (the Amiga builds of the tools) cannot jump.
+
+// the data of the hunks of AM2_CPU: UI graphics, digits, cursors, glyphs, palettes, skies; leaves the reader of the
+// second data hunk behind the name of the folder Amberfiles
+Error<void> _ReadHunks(ref ExecutableData data, ref DataReader reader, ref DataReader codeReader, List<DataReader> dataHunks,
+                       int firstCode)
+{
+    string invalid = "[Data] Invalid executable file.";
+    if (dataHunks.Count() < 2 || firstCode < 0)
+        return error(invalid);
+
+    // Note: First 160 bytes are copper commands which can be dynamically filled to move data to some Amiga
+    // registers. The area is permanently used by the copper.
+    var reader0 = dataHunks[0];
+    reader0.Position = 160;
+    data.UIGraphics = UIGraphics.Read(ref reader0);
+    // Here follows the note period table for Sonic Arranger (110 words), then the vibrato table (258 bytes),
+    // then track data and many more SA tables.
+
+    reader = dataHunks[1];
+    try _SetPosition(ref codeReader, 115000);
+    reader.Position = (int)(try _ReadOffsetAfterByteSequence(ref codeReader, [0x34, 0x3c, 0x03, 0xe7, 0x41, 0xf9]));
+    data.DigitGlyphs = DigitGlyphs.Read(ref reader);
+
+    // NOTE: There is a new AM2_CPU format introduced to ease supporting new languages. Instead of storing the
+    // glyph data and character mappings somewhere inside data hunks which contain a lot of other stuff
+    // (including arbitrary sized texts), there is a new data hunk at the end solely for glyph-related data.
+    //
+    // Original AM2_CPUs have 3 data hunks, now there are 4.
+    bool newExeFormat = dataHunks.Count() == 4;
+
+    if (newExeFormat)
+    {
+        try _SetPosition(ref codeReader, codeReader.Position + 27500);
+        var found = codeReader.FindByteSequence([0x48, 0xe7, 0x00, 0xc0, 0x41, 0xf9], codeReader.Position);
+        try _SetPosition(ref codeReader, (int)found + 180);
+        reader.Position = (int)(try _ReadOffsetAfterByteSequence(ref codeReader, [0x48, 0xe7, 0x00, 0xc0, 0x41, 0xf9]));
+        data.Cursors = Cursors.Read(ref reader);
+
+        var glyphReader = dataHunks[3];
+        glyphReader.Position = 2 * 224; // 224 chars (256 - 32) are mapped for normal and rune glyphs
+        data.Glyphs = Glyphs.Read(ref glyphReader);
+    }
+    else
+    {
+        try _SetPosition(ref codeReader, codeReader.Position + 29000);
+        reader.Position = (int)(try _ReadOffsetAfterByteSequence(ref codeReader, [0x22, 0x48, 0x41, 0xf9]));
+        data.Glyphs = Glyphs.Read(ref reader);
+        data.Cursors = Cursors.Read(ref reader);
+    }
+
+    // Here are the 3 builtin palettes for primary UI, automap and secondary UI.
+    for (var i = 0; i < 3; i += 1)
+        data.BuiltinPalettes[i] = ReadPalette(ref reader);
+
+    // Then 9 vertical color gradients used for skies are stored. They are stored as 16 bit XRGB colors and not
+    // color indices! The first 3 skies are for Lyramion, the next 3 for the forest moon and the last 3 for
+    // Morag. The first sky is night, the second twilight and the third day.
+    var skyInfo = GraphicInfo { GraphicFormat = GraphicFormat.XRGB16, Width = 1, Height = 72 };
+    for (var i = 0; i < 9; i += 1)
+        data.SkyGradients[i] = _Read(ref reader, skyInfo, 0);
+
+    // After the 9 sky gradients there are 6 partial palettes (16 colors). Two of them per world (first for
+    // night, second for twilight).
+    var replacementInfo = GraphicInfo { GraphicFormat = GraphicFormat.XRGB16, Width = 1, Height = 16 };
+    for (var i = 0; i < 6; i += 1)
+        data.DaytimePaletteReplacements[i] = _Read(ref reader, replacementInfo, 0);
+
+    // Then (not read here): the spell infos, 3D tables, the class exp factors, travel type infos, the world
+    // infos, the combat background infos and the heights of the races.
+    const string search = "Amberfiles/";
+    var at = reader.FindString(search, reader.Position);
+    if (at < 0)
+        return error(invalid);
+    reader.Position = (int)at + search.Length + 54;
+    return;
+}
+
+// the file list and the names from Text.amb (the file list from the hunks)
+Error<void> _NamesFromTexts(ref ExecutableData data, ref DataReader reader, List<Hunk> hunks, bool hasHunks,
+                            TextContainer texts)
+{
+    string invalid = "[Data] Invalid executable file.";
+    if (hasHunks)
+    {
+        // the first RELOC32 hunk after the second data hunk: the hunk of each file name
+        int numDataHunks = 0;
+        Optional<Hunk> relocHunk = null;
+        foreach (var hunk in hunks)
+        {
+            if (hunk.Type == HunkType.Data)
+                numDataHunks += 1;
+            if (hunk.Type == HunkType.RELOC32 && numDataHunks == 2)
+            {
+                relocHunk = hunk;
+                break;
+            }
+        }
+
+        if (relocHunk is not Hunk relocations)
+            return error(invalid);
+
+        var fileList = FileList.Create();
+
+        while (reader.PeekWord() != 0 && !reader.Overrun())
+        {
+            int hunkIndex = _FindHunk(relocations, (uint32)reader.Position);
+
+            // (as in the original the number is an index in all hunks, RELOC32 and END hunks included)
+            if (hunkIndex < 0 || hunkIndex >= hunks.Count() || hunks[hunkIndex].Data == null)
+                return error(invalid);
+
+            uint32 offset = reader.ReadDword();
+            var fileNameReader = DataReader.FromData(hunks[hunkIndex].Data);
+            fileNameReader.Position = (int)offset;
+            try fileList.ReadFileEntry(ref fileNameReader);
+        }
+
+        data.FileList = fileList;
+    }
+
+    data.WorldNames = try WorldNames.FromNames(texts.WorldNames);
+    data.Messages = try Messages.FromNames(texts.FormatMessages, texts.Messages);
+    data.AutomapNames = try AutomapNames.FromNames(texts.AutomapTypeNames);
+    data.OptionNames = OptionNames.FromNames(texts.OptionNames);
+    data.SongNames = try SongNames.FromNames(texts.MusicNames);
+    data.SpellTypeNames = try SpellTypeNames.FromNames(texts.SpellClassNames);
+    data.SpellNames = try SpellNames.FromNames(texts.SpellNames);
+    data.LanguageNames = try LanguageNames.FromNames(texts.LanguageNames);
+    data.ClassNames = try ClassNames.FromNames(texts.ClassNames);
+    data.RaceNames = try RaceNames.FromNames(texts.RaceNames);
+    data.SkillNames = try SkillNames.FromNames(texts.SkillNames, texts.SkillShortNames);
+    data.AttributeNames = try AttributeNames.FromNames(texts.AttributeNames, texts.AttributeShortNames);
+    data.ItemTypeNames = try ItemTypeNames.FromNames(texts.ItemTypeNames);
+    data.ConditionNames = try ConditionNames.FromNames(texts.ConditionNames);
+    data.UITexts = try UITexts.FromNames(texts.UITexts);
+    return;
+}
+
+// the file list and the names from the second data hunk
+Error<void> _NamesFromReader(ref ExecutableData data, ref DataReader reader)
+{
+    data.FileList = try FileList.Read(ref reader);
+    data.WorldNames = WorldNames.Read(ref reader);
+    data.Messages = Messages.Read(ref reader);
+    data.AutomapNames = AutomapNames.Read(ref reader);
+    data.OptionNames = OptionNames.Read(ref reader);
+    data.SongNames = SongNames.Read(ref reader);
+    data.SpellTypeNames = SpellTypeNames.Read(ref reader);
+    data.SpellNames = SpellNames.Read(ref reader);
+    data.LanguageNames = LanguageNames.Read(ref reader);
+    data.ClassNames = ClassNames.Read(ref reader);
+    data.RaceNames = RaceNames.Read(ref reader);
+    var skillNames = SkillNames.Read(ref reader);
+    var attributeNames = AttributeNames.Read(ref reader);
+    skillNames.AddShortNames(ref reader);
+    attributeNames.AddShortNames(ref reader);
+    data.SkillNames = skillNames;
+    data.AttributeNames = attributeNames;
+    data.ItemTypeNames = ItemTypeNames.Read(ref reader);
+    data.ConditionNames = ConditionNames.Read(ref reader);
+    data.UITexts = UITexts.Read(ref reader);
+    return;
+}
+
+// the items from Objects.amb or the hunks
+Error<void> _ReadItems(ref ExecutableData data, ref DataReader reader, Optional<DataReader> objectsAmb, bool hasHunks)
+{
+    string invalid = "[Data] Invalid executable file.";
     var items = Dictionary<uint32, Item>.Create();
 
     if (objectsAmb is DataReader objectsReader)
@@ -323,7 +355,6 @@ Error<void> _Fill(ref ExecutableData data, List<Hunk> hunks, Optional<DataReader
     data.ItemManager = ItemManager.Create(items);
     return;
 }
-
 
 Optional<DataReader> _File1(GameData gameData, string name)
 {

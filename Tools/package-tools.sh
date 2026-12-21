@@ -41,11 +41,6 @@ DIR="$STAGE/AmbermoonTools"
 mkdir -p "$DIR"
 
 for tool in "${TOOLS[@]}"; do
-    # the 3D map editor draws with doubles (emulated on a 68000), and the m68k backend cannot branch over the large
-    # ExecutableData._Fill of Ambermoon.Data.Legacy (more than 32 KB): not for the Amiga
-    if [ "$PLATFORM" = "amiga" ] && [ "$tool" = "Ambermoon3DMapEditor" ]; then
-        continue
-    fi
     echo "building $tool ($PLATFORM)"
     "$COMPILER" build "$HERE/$tool" "${TARGET[@]}" -o "$DIR/$tool$EXE"
     if [ ! -f "$DIR/$tool$EXE" ]; then

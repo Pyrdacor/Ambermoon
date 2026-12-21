@@ -3,9 +3,8 @@
 An editor for the 3D maps of Ambermoon (indoor maps, towns with a sky, dungeons): a port of
 `AmbermoonTools/Ambermoon3DMapEditor` (WinForms and OpenGL) to CShift with `System.Ui`, together with the block
 editor for events of `AmbermoonUIEventEditor`. It is made for Windows and Linux (X11). The 3D view is drawn by a
-software renderer of its own, so no graphics library is needed. It is not built for the Amiga: the renderer computes
-with doubles (emulated on a 68000), and the m68k backend of CShift 0.59 cannot branch over the large
-`ExecutableData._Fill` of Ambermoon.Data.Legacy (more than 32 KB of code).
+software renderer of its own, so no graphics library is needed. It is built for the Amiga too, but not made for it:
+the renderer computes with doubles (emulated on a 68000), which is far too slow there.
 
 ```
 Ambermoon3DMapEditor [game data folder [map index]]

@@ -80,8 +80,6 @@ AMIGA
         chmod +x "$TMP/amiga"
     fi
     for tool in "${TOOLS[@]}" "${BUILD_ONLY[@]}"; do
-        # not for the Amiga: the m68k backend cannot branch over ExecutableData._Fill (see package-tools.sh)
-        if [ $AMIGA -eq 1 ] && [ "$tool" = "Ambermoon3DMapEditor" ]; then continue; fi
         if ! "$COMPILER" build "$ROOT/$tool" "${CC_ARGS[@]}" -o "$TMP/$tool" > "$TMP/build.log" 2>&1; then
             echo "FAIL  Ambermoon: building $tool failed:"
             head -n 20 "$TMP/build.log"
