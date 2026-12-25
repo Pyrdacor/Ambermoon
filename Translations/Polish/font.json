@@ -1,6 +1,6 @@
 {
   "numChars": 224,
-  "numGlyphs": 95,
+  "numGlyphs": 96,
   "smallGlyphHeight": 11,
   "largeGlyphHeight": 22,
   "smallUsedGlyphHeight": 10,
@@ -140,7 +140,7 @@
     255,
     255,
     255,
-    85,
+    95,
     255,
     76,
     80,

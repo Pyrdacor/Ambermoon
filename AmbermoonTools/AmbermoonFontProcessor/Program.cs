@@ -287,7 +287,7 @@ static byte[] GetGlyphAdvances(Bitmap bitmap, int glyphHeight, int glyphsPerRow 
     int totalGlyphs = glyphsPerRow * totalRows;
 
     var advances = new List<byte>(totalGlyphs);
-    int glyphCount = 0;
+    int glyphCount = totalGlyphs; // a full atlas has no empty glyph
 
     for (int index = 0; index < totalGlyphs; index++)
     {

@@ -2793,36 +2793,7 @@ Modify:
 	moveq.l	#0,d1			; Get required number
 	move.b	Event_b3(a5),d1
 	move.w	Event_w6(a5),d4		; Get item number
-	lea.l	Party_handles,a0		; Search party
-	moveq.l	#6-1,d7
-.Loop1:	tst.b	(a0)			; Anyone there ?
-	beq.s	.Next1
-	Get	(a0),a1			; Search inventory
-	lea.l	Char_inventory(a1),a1
-	moveq.l	#1,d2
-.Loop2:	cmp.w	Object_index(a1),d4		; Is this the one ?
-	bne.s	.Next2
-	moveq.l	#0,d3			; Get quantity
-	move.b	Quantity(a1),d3
-	cmp.w	d3,d1			; Too much ?
-	bmi.s	.Too_much
-	sub.w	d3,d1			; No
-	bra.s	.Do2
-.Too_much:	move.w	d1,d3			; Too much
-	moveq.l	#0,d1
-.Do2:	move.b	(a0),d0			; Remove items
-	jsr	Remove_item
-	tst.w	d1			; All done ?
-	bne.s	.Next2
-	Free	(a0)			; Yes -> exit
-	bra.s	.Exit2
-.Next2:	addq.w	#Object_packet_size,a1	; Next item
-	addq.w	#1,d2
-	cmp.w	#Items_per_char+9+1,d2
-	bmi.s	.Loop2
-	Free	(a0)
-.Next1:	addq.l	#1,a0			; Next party member
-	dbra	d7,.Loop1
+	jsr	Remove_carried_items
 .Exit2:	rts
 
 .Internal:
@@ -2951,14 +2922,15 @@ Dia_action:
 	sne	d7
 .Exit1:	rts
 
-.Item:	cmp.w	#-1,Event_w6(a2)		; Does it matter ?
-	beq.s	.Exit2
-	Get	Active_handle,a0		; Get object packet address
+.Item:	Get	Active_handle,a0		; Get object packet address
 	lea.l	Char_inventory+Backpack_slots(a0),a0
 	mulu.w	#Object_packet_size,d1
 	add.w	d1,a0
 	move.w	Object_index(a0),d1		; Get object index
 	Free	Active_handle
+	move.w	d1,Current_DIAC_item	; FIX: Remember the item (see [ Dia_execute ])
+	cmp.w	#-1,Event_w6(a2)		; Does it matter ?
+	beq.s	.Exit2
 	cmp.w	Event_w6(a2),d1		; Correct item ?
 	sne	d7
 .Exit2:	rts
@@ -3113,6 +3085,48 @@ Create_transport:
 .Exit:	rts
 
 ;*****************************************************************************
+; [ Remove items from the party's inventories ]
+;   IN : d1 - Number of items (.w)
+;        d4 - Item number (.w)
+; No registers are restored
+; Notes :
+;   - FIX: Was part of the data change event, is now also used by the
+;     dialogue execute event.
+;*****************************************************************************
+Remove_carried_items:
+	lea.l	Party_handles,a0		; Search party
+	moveq.l	#6-1,d7
+.Loop1:	tst.b	(a0)			; Anyone there ?
+	beq.s	.Next1
+	Get	(a0),a1			; Search inventory
+	lea.l	Char_inventory(a1),a1
+	moveq.l	#1,d2
+.Loop2:	cmp.w	Object_index(a1),d4		; Is this the one ?
+	bne.s	.Next2
+	moveq.l	#0,d3			; Get quantity
+	move.b	Quantity(a1),d3
+	cmp.w	d3,d1			; Too much ?
+	bmi.s	.Too_much
+	sub.w	d3,d1			; No
+	bra.s	.Do2
+.Too_much:	move.w	d1,d3			; Too much
+	moveq.l	#0,d1
+.Do2:	move.b	(a0),d0			; Remove items
+	jsr	Remove_item
+	tst.w	d1			; All done ?
+	bne.s	.Next2
+	Free	(a0)			; Yes -> exit
+	bra.s	.Exit2
+.Next2:	addq.w	#Object_packet_size,a1	; Next item
+	addq.w	#1,d2
+	cmp.w	#Items_per_char+9+1,d2
+	bmi.s	.Loop2
+	Free	(a0)
+.Next1:	addq.l	#1,a0			; Next party member
+	dbra	d7,.Loop1
+.Exit2:	rts
+
+;*****************************************************************************
 ; [ Dialogue Execute event ]
 ; No registers are restored
 ;*****************************************************************************
@@ -3137,11 +3151,23 @@ Dia_execute:
 .Item:
 	jsr	Dissolve_item_at_portrait	; Poof!
 	st	Item_accepted		; Set
-	move.b	DIAC_victim_handle,d0	; Remove item
+	Get	DIAC_victim_handle,a0	; FIX: Previous events of the chain might
+	lea.l	Char_inventory+Backpack_slots(a0),a0	;  have emptied the slot already (e.g.
+	move.w	d1,d2			;  "remove 3 items" before this event).
+	mulu.w	#Object_packet_size,d2	;  Removing from the empty slot stored
+	add.w	d2,a0			;  quantity 255 and subtracted a wrong
+	move.w	Object_index(a0),d2	;  weight.
+	Free	DIAC_victim_handle
+	move.w	Current_DIAC_item,d4
+	cmp.w	d2,d4			; Still the given item ?
+	bne.s	.Other
+	move.b	DIAC_victim_handle,d0	; Yes -> Remove item
 	move.w	d1,d2
 	addi.w	#9+1,d2
 	moveq.l	#1,d3
 	jmp	Remove_item
+.Other:	moveq.l	#1,d1			; No -> Take it from another slot
+	jmp	Remove_carried_items
 
 ;   IN : d1 - Number of gold coins (.w)
 .Gold:

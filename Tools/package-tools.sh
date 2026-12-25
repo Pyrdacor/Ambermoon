@@ -20,7 +20,7 @@ mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 
 # the tools of the release
-TOOLS=(Ambermoon3DMapViewer AmbermoonDiskExtract AmbermoonEventEditor AmbermoonImageConverter AmbermoonImageEditor
+TOOLS=(Ambermoon3DMapEditor Ambermoon3DMapViewer AmbermoonDiskExtract AmbermoonEventEditor AmbermoonImageConverter AmbermoonImageEditor
        AmbermoonItemEditor AmbermoonLabdataEditor AmbermoonMapEditor2D AmbermoonPack AmbermoonTextManager)
 
 case "$PLATFORM" in

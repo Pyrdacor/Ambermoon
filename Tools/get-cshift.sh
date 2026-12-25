@@ -55,7 +55,16 @@ if [ ! -x "$compiler" ]; then
     echo "downloading CShift $version ($name.$ext)" >&2
     fetch "https://github.com/$REPO/releases/download/$tag/$name.$ext" "$archive"
     case "$ext" in
-        zip)    (cd "$OUT" && unzip -q -o "$name.$ext") ;;
+        zip)
+            # (the Git Bash of the GitHub Windows runners has no unzip any more)
+            if command -v unzip > /dev/null 2>&1; then
+                (cd "$OUT" && unzip -q -o "$name.$ext")
+            elif command -v powershell > /dev/null 2>&1; then
+                powershell -NoProfile -Command "Expand-Archive -Force -Path '$(cygpath -w "$archive")' -DestinationPath '$(cygpath -w "$OUT")'"
+            else
+                echo "error: unzip (or PowerShell) is needed to unpack $name.$ext" >&2
+                exit 1
+            fi ;;
         tar.xz) tar -xJf "$archive" -C "$OUT" ;;
     esac
     rm -f "$archive"

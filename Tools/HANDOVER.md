@@ -54,9 +54,11 @@ Also fixed on the way: a bug of the compiler (temporaries of a conversion in a b
 
 AmbermoonMapEditor2D (a tool with a user interface) was ported later with `System.Ui` of CShift 0.37, with the
 character editor of AmbermoonMapCharEditor in its side bar; see its README.md. AmbermoonImageEditor is a new paint
-program for the graphics of the game in place of the old AmbermoonImageEditor (see its README.md). The remaining command line projects of `AmbermoonTools` (the others have a user interface and are not ported:
-Ambermoon3DMapEditor, AmbermoonButtonGraphicsDesigner, AmbermoonCharEditor, AmbermoonEditor, AmbermoonImageEditor,
-AmbermoonMapCharEditor, AmbermoonMapEditor2D, AmbermoonMapEditor3D, AmbermoonUIEventEditor):
+program for the graphics of the game in place of the old AmbermoonImageEditor (see its README.md). Ambermoon3DMapEditor
+was ported with CShift 0.59 together with the block editor for events of AmbermoonUIEventEditor (a software renderer
+for the 3D view; it can also place walls, objects and events and save, which the original could not); see its
+README.md. The remaining command line projects of `AmbermoonTools` (the others have a user interface and are not
+ported: AmbermoonButtonGraphicsDesigner, AmbermoonCharEditor, AmbermoonEditor, AmbermoonMapEditor3D):
 
 1. ~~AmbermoonPatcher~~: skipped (as asked; the original does not compile: `FileManager.GetTexts` is unfinished,
    `Parser` uses an undefined `rValue` and has type errors).

@@ -131,7 +131,29 @@ static int CreateFonts(string filename, FontSpec fontSpec, string smallGlyphImag
         return 1;
     }
 
-    using var writer = new BinaryWriter(File.Create(filename));
+    // everything is checked and created before the file is written,
+    // so an error never leaves an incomplete font file behind
+    var smallAdvances = GetGlyphAdvances(smallGlyphBitmap, 11);
+
+    if (smallAdvances.Length != fontSpec.NumGlyphs)
+    {
+        Console.Error.WriteLine($"Small glyph advances count {smallAdvances.Length} does not match number of glyphs {fontSpec.NumGlyphs}.");
+        return 1;
+    }
+
+    var largeAdvances = GetGlyphAdvances(largeGlyphBitmap, 22);
+
+    if (largeAdvances.Length != fontSpec.NumGlyphs)
+    {
+        Console.Error.WriteLine($"Large glyph advances count {largeAdvances.Length} does not match number of glyphs {fontSpec.NumGlyphs}.");
+        return 1;
+    }
+
+    var smallGlyphs = ExtractGlyphDataFromBitmap(smallGlyphBitmap, false, 11, fontSpec.NumGlyphs);
+    var largeGlyphs = ExtractGlyphDataFromBitmap(largeGlyphBitmap, true, 22, fontSpec.NumGlyphs);
+
+    using var stream = new MemoryStream();
+    using var writer = new BinaryWriter(stream);
 
     writer.Write((byte)fontSpec.NumChars);
     writer.Write((byte)fontSpec.NumGlyphs);
@@ -152,44 +174,26 @@ static int CreateFonts(string filename, FontSpec fontSpec, string smallGlyphImag
     if (fontSpec.GlyphMapping.Count % 2 == 1)
         writer.Write((byte)0);
 
-    var smallAdvances = GetGlyphAdvances(smallGlyphBitmap, 11);
-
-    if (smallAdvances.Length != fontSpec.NumGlyphs)
-    {
-        Console.Error.WriteLine($"Small glyph advances count {smallAdvances.Length} does not match number of glyphs {fontSpec.NumGlyphs}.");
-        return 1;
-    }
-
     writer.Write(smallAdvances);
 
     if (smallAdvances.Length % 2 == 1)
         writer.Write((byte)0);
-
-    var largeAdvances = GetGlyphAdvances(largeGlyphBitmap, 22);
-
-    if (largeAdvances.Length != fontSpec.NumGlyphs)
-    {
-        Console.Error.WriteLine($"Large glyph advances count {largeAdvances.Length} does not match number of glyphs {fontSpec.NumGlyphs}.");
-        return 1;
-    }
 
     writer.Write(largeAdvances);
 
     if (largeAdvances.Length % 2 == 1)
         writer.Write((byte)0);
 
-    var smallGlyphs = ExtractGlyphDataFromBitmap(smallGlyphBitmap, false, 11, fontSpec.NumGlyphs);
-
     writer.Write(smallGlyphs);
-
-    var largeGlyphs = ExtractGlyphDataFromBitmap(largeGlyphBitmap, true, 22, fontSpec.NumGlyphs);
-
     writer.Write(largeGlyphs);
 
     while (writer.BaseStream.Position % 4 != 0)
     {
         writer.Write((byte)0); // Pad to 4-byte boundary
     }
+
+    writer.Flush();
+    File.WriteAllBytes(filename, stream.ToArray());
 
     return 0;
 }
@@ -205,7 +209,7 @@ static byte[] GetGlyphAdvances(Bitmap bitmap, int glyphHeight, int glyphsPerRow 
     int totalGlyphs = glyphsPerRow * totalRows;
 
     var advances = new List<byte>(totalGlyphs);
-    int glyphCount = 0;
+    int glyphCount = totalGlyphs; // a full atlas has no empty glyph
 
     for (int index = 0; index < totalGlyphs; index++)
     {
